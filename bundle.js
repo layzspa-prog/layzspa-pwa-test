@@ -881,6 +881,39 @@
     if (!pendingStatsReset) return "";
     return '<section class="card wipe-confirm" role="alertdialog" aria-labelledby="stats-reset-title">\n  <h2 id="stats-reset-title">'.concat(statsResets[pendingStatsReset], "</h2>\n  <p>").concat(pendingStatsReset === "history" ? "Usunie bie\u017C\u0105ce statystyki i zdarzenia z tej przegl\u0105darki." : "Wyzeruje podsumowanie okresu w tej przegl\u0105darce.", '</p>\n  <div class="row"><button id="stats-reset-cancel">Anuluj</button><button id="stats-reset-confirm">Potwierd\u017A</button></div></section>');
   }
+  var testPushKey = null;
+  async function readTestPushKey() {
+    var _a;
+    if (!window.isSecureContext || !((_a = window.crypto) == null ? void 0 : _a.subtle)) return null;
+    const values = new URL(location.href).searchParams.getAll("push-key");
+    if (values.length !== 1 || !/^[A-Za-z0-9_-]{87}$/.test(values[0])) return null;
+    const encoded = values[0].replace(/-/g, "+").replace(/_/g, "/");
+    try {
+      const raw = atob(encoded + "=");
+      if (raw.length !== 65 || raw.charCodeAt(0) !== 4 || btoa(raw) !== encoded + "=") return null;
+      const key = Uint8Array.from(raw, (char) => char.charCodeAt(0));
+      await window.crypto.subtle.importKey("raw", key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      return key;
+    } catch {
+      return null;
+    }
+  }
+  async function subscribeTestPush() {
+    var _a;
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      throw Error("Najpierw wybierz \u201EZezw\xF3l na systemowe\u201D.");
+    }
+    const registration = await ((_a = navigator.serviceWorker) == null ? void 0 : _a.getRegistration());
+    if (!(registration == null ? void 0 : registration.active)) throw Error("Aplikacja jeszcze si\u0119 uruchamia. Spr\xF3buj ponownie za chwil\u0119.");
+    if (!registration.pushManager) throw Error("Ta przegl\u0105darka nie obs\u0142uguje powiadomie\u0144 w tle.");
+    try {
+      await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: testPushKey });
+    } catch (error) {
+      if (error.name === "InvalidStateError") throw Error("Ta instalacja korzysta ju\u017C z innego klucza testowego.");
+      throw Error("Nie uda\u0142o si\u0119 przygotowa\u0107 powiadomie\u0144 w tle.");
+    }
+    return "Przegl\u0105darka jest gotowa na pr\xF3bne powiadomienie w tle.";
+  }
   async function showSystemNotification(message) {
     if (!window.isSecureContext || !("Notification" in window) || !navigator.serviceWorker) {
       throw Error("Otw\xF3rz demo przez HTTPS w przegl\u0105darce obs\u0142uguj\u0105cej powiadomienia.");
@@ -1129,7 +1162,7 @@
       const energy = energySettings();
       const preferences = getAlerts();
       const section = (key, title, caption, html) => '<details class="settings-section" data-section="'.concat(key, '" ').concat(openSettings.has(key) ? "open" : "", ">\n  <summary><strong>").concat(title, "</strong><small>").concat(caption, '</small></summary><div class="settings-content">').concat(html, "</div></details>");
-      main.innerHTML += '<p class="settings-lead">Konto, lokalizacja, aplikacja i dane</p>' + section("map", "Mapowanie i diagnostyka kana\u0142\xF3w", "Symulowane kana\u0142y urz\u0105dzenia", mappingControls()) + section("app", "Aplikacja", "Motyw i koszty energii", '\n   <fieldset class="theme-choices"><legend>Motyw aplikacji</legend>\n    '.concat([["light", "Jasny"], ["night", "Nocny"]].map(([value, label]) => '<button type="button" data-theme-option="'.concat(value, '" aria-pressed="').concat(theme === value, '">').concat(label, "</button>")).join(""), '\n   </fieldset>\n   <section class="display-settings" aria-labelledby="display-heading">\n    <h3 id="display-heading">Instalacja</h3>\n    <p id="display-state" role="status"></p>\n    <div class="row" hidden><button id="install-pwa" type="button" hidden>Dodaj ikon\u0119 aplikacji</button></div>\n    <p id="display-help"></p>\n   </section>\n   <h3>Energia i koszty</h3>\n   <p>Aktualna cena <strong id="current-energy-price">').concat(decimal(energy.price, 2), ' z\u0142/kWh</strong></p>\n   <form id="energy-price"><label>Cena za 1 kWh (z\u0142) <input name="price" inputmode="decimal" value="').concat(String(energy.price).replace(".", ","), '" required></label>\n   <button>Zapisz cen\u0119 energii</button></form>\n   <form id="energy-settings">\n   <label>Moc grza\u0142ki (W) <input type="number" name="heat" min="0" max="10000" value="').concat(energy.heat, '" required></label>\n   <label>Moc filtracji (W) <input type="number" name="filter" min="0" max="10000" value="').concat(energy.filter, '" required></label>\n   <label>Moc AirJet (W) <input type="number" name="air" min="0" max="10000" value="').concat(energy.air, '" required></label>\n   <button>Zapisz moce urz\u0105dze\u0144</button></form>')) + section("alerts", "Powiadomienia", "Alerty w aplikacji i przegl\u0105darce", "\n   <p>Powiadomienia systemowe: ".concat(window.isSecureContext && "Notification" in window ? (_j = { granted: "w\u0142\u0105czone", denied: "zablokowane", default: "wymagaj\u0105 zgody" }[Notification.permission]) != null ? _j : "wymagaj\u0105 zgody" : "wymagaj\u0105 obs\u0142ugiwanej przegl\u0105darki i bezpiecznego po\u0142\u0105czenia", "</p>\n   ").concat(Object.entries(alerts).filter(([id]) => id !== "schedule").map(([id, label]) => '<label class="settings-switch-row"><span>'.concat(label, '</span>\n     <input type="checkbox" role="switch" data-setting-alert="').concat(id, '" ').concat(preferences[id] ? "checked" : "", "></label>")).join(""), '\n   <form id="alert-settings">\n   <label>Miesi\u0119czny limit koszt\xF3w (z\u0142) <input name="limit" inputmode="decimal" value="').concat(String(preferences.limit).replace(".", ","), '" required></label>\n   <div class="row"><button>Zapisz limit koszt\xF3w</button>\n   ').concat(window.isSecureContext && "Notification" in window ? '<button id="enable-notifications" type="button">Zezw\xF3l na systemowe</button>' : "", '</div>\n   <p>Alerty demo pojawiaj\u0105 si\u0119 w dzwonku. Przycisk poni\u017Cej sprawdza powiadomienie systemowe.</p></form>\n   <button id="send-test-notification" type="button">Wy\u015Blij pr\xF3bne powiadomienie</button>\n   <p id="test-notification-status" role="status" aria-live="polite"></p>')) + section("memory", "Dane i pami\u0119\u0107", "Ka\u017Cda operacja usuwania wymaga potwierdzenia", '\n  <div class="data-actions">'.concat(Object.entries(storageActions).filter(([id]) => id !== "login").map(([id, [label]]) => '<button data-wipe="' + id + '">' + label + "</button>").join(""), "</div>\n  ").concat(pendingWipe ? '<section class="wipe-confirm" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-description">\n   <h3 id="wipe-title">'.concat(storageActions[pendingWipe][0], '</h3><p id="wipe-description">').concat(storageActions[pendingWipe][1], '</p>\n   <div class="row"><button id="wipe-cancel">Anuluj</button><button id="wipe-confirm">Potwierd\u017A</button></div></section>') : "")) + section("info", "Informacje", "Wersja aplikacji", "<p>Lay-Z-Spa PWA \xB7 demo powiadomie\u0144</p>");
+      main.innerHTML += '<p class="settings-lead">Konto, lokalizacja, aplikacja i dane</p>' + section("map", "Mapowanie i diagnostyka kana\u0142\xF3w", "Symulowane kana\u0142y urz\u0105dzenia", mappingControls()) + section("app", "Aplikacja", "Motyw i koszty energii", '\n   <fieldset class="theme-choices"><legend>Motyw aplikacji</legend>\n    '.concat([["light", "Jasny"], ["night", "Nocny"]].map(([value, label]) => '<button type="button" data-theme-option="'.concat(value, '" aria-pressed="').concat(theme === value, '">').concat(label, "</button>")).join(""), '\n   </fieldset>\n   <section class="display-settings" aria-labelledby="display-heading">\n    <h3 id="display-heading">Instalacja</h3>\n    <p id="display-state" role="status"></p>\n    <div class="row" hidden><button id="install-pwa" type="button" hidden>Dodaj ikon\u0119 aplikacji</button></div>\n    <p id="display-help"></p>\n   </section>\n   <h3>Energia i koszty</h3>\n   <p>Aktualna cena <strong id="current-energy-price">').concat(decimal(energy.price, 2), ' z\u0142/kWh</strong></p>\n   <form id="energy-price"><label>Cena za 1 kWh (z\u0142) <input name="price" inputmode="decimal" value="').concat(String(energy.price).replace(".", ","), '" required></label>\n   <button>Zapisz cen\u0119 energii</button></form>\n   <form id="energy-settings">\n   <label>Moc grza\u0142ki (W) <input type="number" name="heat" min="0" max="10000" value="').concat(energy.heat, '" required></label>\n   <label>Moc filtracji (W) <input type="number" name="filter" min="0" max="10000" value="').concat(energy.filter, '" required></label>\n   <label>Moc AirJet (W) <input type="number" name="air" min="0" max="10000" value="').concat(energy.air, '" required></label>\n   <button>Zapisz moce urz\u0105dze\u0144</button></form>')) + section("alerts", "Powiadomienia", "Alerty w aplikacji i przegl\u0105darce", "\n   <p>Powiadomienia systemowe: ".concat(window.isSecureContext && "Notification" in window ? (_j = { granted: "w\u0142\u0105czone", denied: "zablokowane", default: "wymagaj\u0105 zgody" }[Notification.permission]) != null ? _j : "wymagaj\u0105 zgody" : "wymagaj\u0105 obs\u0142ugiwanej przegl\u0105darki i bezpiecznego po\u0142\u0105czenia", "</p>\n   ").concat(Object.entries(alerts).filter(([id]) => id !== "schedule").map(([id, label]) => '<label class="settings-switch-row"><span>'.concat(label, '</span>\n     <input type="checkbox" role="switch" data-setting-alert="').concat(id, '" ').concat(preferences[id] ? "checked" : "", "></label>")).join(""), '\n   <form id="alert-settings">\n   <label>Miesi\u0119czny limit koszt\xF3w (z\u0142) <input name="limit" inputmode="decimal" value="').concat(String(preferences.limit).replace(".", ","), '" required></label>\n   <div class="row"><button>Zapisz limit koszt\xF3w</button>\n   ').concat(window.isSecureContext && "Notification" in window ? '<button id="enable-notifications" type="button">Zezw\xF3l na systemowe</button>' : "", '</div>\n   <p>Alerty demo pojawiaj\u0105 si\u0119 w dzwonku. Przycisk poni\u017Cej sprawdza powiadomienie systemowe.</p></form>\n   <button id="send-test-notification" type="button">Wy\u015Blij pr\xF3bne powiadomienie</button>\n   <p id="test-notification-status" role="status" aria-live="polite"></p>\n   ').concat(testPushKey ? '<button id="subscribe-test-push" type="button">W\u0142\u0105cz pr\xF3bne powiadomienia w tle</button>' : "")) + section("memory", "Dane i pami\u0119\u0107", "Ka\u017Cda operacja usuwania wymaga potwierdzenia", '\n  <div class="data-actions">'.concat(Object.entries(storageActions).filter(([id]) => id !== "login").map(([id, [label]]) => '<button data-wipe="' + id + '">' + label + "</button>").join(""), "</div>\n  ").concat(pendingWipe ? '<section class="wipe-confirm" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-description">\n   <h3 id="wipe-title">'.concat(storageActions[pendingWipe][0], '</h3><p id="wipe-description">').concat(storageActions[pendingWipe][1], '</p>\n   <div class="row"><button id="wipe-cancel">Anuluj</button><button id="wipe-confirm">Potwierd\u017A</button></div></section>') : "")) + section("info", "Informacje", "Wersja aplikacji", "<p>Lay-Z-Spa PWA \xB7 demo powiadomie\u0144</p>");
       updateInstallControls();
     }
     if (tab === 2) {
@@ -1603,6 +1636,7 @@
         status.textContent = error.message;
       });
     }
+    if (id === "subscribe-test-push" && testPushKey) run(subscribeTestPush);
     if (dataset.service) navigate(0, dataset.service);
     if (activeService && (id === "service-interval" || id === "service-reset")) {
       clearServiceFeedback();
@@ -1762,6 +1796,11 @@
     } catch {
     }
   }, 3e4);
+  readTestPushKey().then((key) => {
+    if (!key) return;
+    testPushKey = key;
+    if (tab === 3) render();
+  });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {
   });
 })();

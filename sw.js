@@ -1,6 +1,6 @@
-const cacheName='layzspa-pages-test-shell-pages-test-2';
-const shell=['./','./index.html','./style.css?v=pages-test-2','./home.css?v=pages-test-2','./bundle.js?v=pages-test-2','./app.webmanifest?v=pages-test-2',
- './stats-parity.css?v=pages-test-2','./schedule-parity.css?v=pages-test-2','./settings-parity.css?v=pages-test-2','./location-parity.css?v=pages-test-2','./android-typography.css?v=pages-test-2',
+const cacheName='layzspa-pages-test-shell-pages-test-3';
+const shell=['./','./index.html','./style.css?v=pages-test-3','./home.css?v=pages-test-3','./bundle.js?v=pages-test-3','./app.webmanifest?v=pages-test-3',
+ './stats-parity.css?v=pages-test-3','./schedule-parity.css?v=pages-test-3','./settings-parity.css?v=pages-test-3','./location-parity.css?v=pages-test-3','./android-typography.css?v=pages-test-3',
  './assets/roboto-latin.woff2','./assets/roboto-latin-ext.woff2',
  ...['icon192','icon512','layzspa_night_wallpaper','layzspa_night_airjet','layzspa_night_filtration','layzspa_night_heating']
    .map(name=>'./assets/'+name+'.png'),
@@ -24,4 +24,17 @@ self.addEventListener('fetch',event=>{
  if(!shellUrls.has(event.request.url))return;
  event.respondWith(caches.open(cacheName).then(async cache=>
    (await cache.match(event.request))??fetch(event.request)));
+});
+
+self.addEventListener('push',event=>{
+ let payload;
+ try{payload=event.data&&event.data.json();}catch{return;}
+ if(!payload||payload.type!=='layzspa-test-sound'||Object.keys(payload).length!==1)return;
+ event.waitUntil(self.registration.showNotification('Przypomnienie o filtrze',{
+  body:'Lay-Z-Spa demo · próbny Web Push z dźwiękiem.',
+  icon:new URL('./assets/icon192.png',self.registration.scope).href,
+  tag:'layzspa-pages-background-sound-test',
+  silent:false,
+  renotify:true
+ }));
 });
