@@ -1,0 +1,5 @@
+.schedule-list [data-schedule-row]{cursor:pointer}
+.schedule-confirm-overlay{z-index:22}
+.schedule-confirm-overlay .schedule-dialog{padding-bottom:14px}
+.schedule-confirm-overlay .schedule-dialog p{margin:0 0 14px}
+.schedule-confirm-overlay .schedule-dialog-actions button:last-child{color:#e15f64}
