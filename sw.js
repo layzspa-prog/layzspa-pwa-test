@@ -1,6 +1,6 @@
-const cacheName='layzspa-pages-test-shell-pages-test-1';
-const shell=['./','./index.html','./style.css?v=pages-test-1','./home.css?v=pages-test-1','./bundle.js?v=pages-test-1','./app.webmanifest?v=pages-test-1',
- './stats-parity.css?v=pages-test-1','./schedule-parity.css?v=pages-test-1','./settings-parity.css?v=pages-test-1','./location-parity.css?v=pages-test-1','./android-typography.css?v=pages-test-1',
+const cacheName='layzspa-pages-test-shell-pages-test-2';
+const shell=['./','./index.html','./style.css?v=pages-test-2','./home.css?v=pages-test-2','./bundle.js?v=pages-test-2','./app.webmanifest?v=pages-test-2',
+ './stats-parity.css?v=pages-test-2','./schedule-parity.css?v=pages-test-2','./settings-parity.css?v=pages-test-2','./location-parity.css?v=pages-test-2','./android-typography.css?v=pages-test-2',
  './assets/roboto-latin.woff2','./assets/roboto-latin-ext.woff2',
  ...['icon192','icon512','layzspa_night_wallpaper','layzspa_night_airjet','layzspa_night_filtration','layzspa_night_heating']
    .map(name=>'./assets/'+name+'.png'),

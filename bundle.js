@@ -941,44 +941,17 @@
   }
   var demoForecast = { temperature: 18, code: 2, wind: 10, day: true, at: 0 };
   var forecast = () => demoForecast;
-  var fullscreenElement = () => {
-    var _a;
-    return (_a = document.fullscreenElement) != null ? _a : document.webkitFullscreenElement;
-  };
-  var installedMode = () => navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some((mode) => window.matchMedia("(display-mode: " + mode + ")").matches);
-  function updateDisplayControls() {
-    const fullscreen = !!fullscreenElement();
-    const installed = !fullscreen && installedMode();
-    document.body.dataset.screen = fullscreen ? "fullscreen" : installed ? "installed" : "browser";
+  var installedMode = () => navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  function updateInstallControls() {
     const status = main.querySelector("#display-state");
     if (!status) return;
-    const supported = typeof document.documentElement.requestFullscreen === "function" && document.fullscreenEnabled || typeof document.documentElement.webkitRequestFullscreen === "function" && document.webkitFullscreenEnabled;
-    const button = main.querySelector("#toggle-fullscreen");
-    button.hidden = installed || !supported && !fullscreen;
-    button.textContent = fullscreen ? "Wy\u0142\u0105cz pe\u0142ny ekran" : "W\u0142\u0105cz pe\u0142ny ekran";
-    button.setAttribute("aria-pressed", String(fullscreen));
+    const installed = installedMode();
     const install = main.querySelector("#install-pwa");
     install.hidden = installed || !installPrompt;
-    button.parentElement.hidden = button.hidden && install.hidden;
-    status.textContent = fullscreen ? "Pe\u0142ny ekran w\u0142\u0105czony." : installed ? "Aplikacja uruchomiona z ikony." : "Aplikacja otwarta w przegl\u0105darce.";
+    install.parentElement.hidden = install.hidden;
+    status.textContent = installed ? "Aplikacja uruchomiona z ikony." : "Aplikacja otwarta w przegl\u0105darce.";
     const appleMobile = "standalone" in navigator || /iPhone|iPad|iPod/.test(navigator.userAgent);
-    main.querySelector("#display-help").textContent = installed ? "" : appleMobile ? "W Safari wybierz Udost\u0119pnij \u2192 Dodaj do ekranu pocz\u0105tkowego. W\u0142\u0105cz \u201EOtw\xF3rz jako aplikacj\u0119 internetow\u0105\u201D, je\u015Bli Safari pokazuje t\u0119 opcj\u0119." : window.isSecureContext ? "Aby otwiera\u0107 aplikacj\u0119 z ikony, u\u017Cyj przycisku powy\u017Cej albo opcji instalacji w menu przegl\u0105darki." : supported ? "Pe\u0142ny ekran dzia\u0142a w tej karcie. Instalacja PWA z ikony jest dost\u0119pna pod adresem HTTPS." : "Aby uruchamia\u0107 aplikacj\u0119 z ikony, otw\xF3rz wersj\u0119 HTTPS.";
-  }
-  async function toggleFullscreen() {
-    var _a;
-    try {
-      if (fullscreenElement()) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else (_a = document.webkitExitFullscreen) == null ? void 0 : _a.call(document);
-      } else if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-      } else if (document.documentElement.webkitRequestFullscreen) {
-        document.documentElement.webkitRequestFullscreen();
-      }
-    } catch {
-      notice.textContent = "Przegl\u0105darka nie mog\u0142a zmieni\u0107 trybu pe\u0142noekranowego.";
-    }
-    updateDisplayControls();
+    main.querySelector("#display-help").textContent = installed ? "" : appleMobile ? "W Safari wybierz Udost\u0119pnij \u2192 Dodaj do ekranu pocz\u0105tkowego. W\u0142\u0105cz \u201EOtw\xF3rz jako aplikacj\u0119 internetow\u0105\u201D, je\u015Bli Safari pokazuje t\u0119 opcj\u0119." : !window.isSecureContext ? "Aby uruchamia\u0107 aplikacj\u0119 z ikony, otw\xF3rz wersj\u0119 HTTPS." : install.hidden ? "Aby doda\u0107 ikon\u0119 aplikacji, u\u017Cyj opcji instalacji w menu przegl\u0105darki." : "";
   }
   async function installFromBrowser() {
     const prompt = installPrompt;
@@ -988,18 +961,16 @@
     } catch {
       notice.textContent = "Nie uda\u0142o si\u0119 otworzy\u0107 instalacji.";
     }
-    updateDisplayControls();
+    updateInstallControls();
   }
-  document.addEventListener("fullscreenchange", updateDisplayControls);
-  document.addEventListener("webkitfullscreenchange", updateDisplayControls);
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installPrompt = event;
-    updateDisplayControls();
+    updateInstallControls();
   });
   window.addEventListener("appinstalled", () => {
     installPrompt = null;
-    updateDisplayControls();
+    updateInstallControls();
   });
   function render() {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
@@ -1158,8 +1129,8 @@
       const energy = energySettings();
       const preferences = getAlerts();
       const section = (key, title, caption, html) => '<details class="settings-section" data-section="'.concat(key, '" ').concat(openSettings.has(key) ? "open" : "", ">\n  <summary><strong>").concat(title, "</strong><small>").concat(caption, '</small></summary><div class="settings-content">').concat(html, "</div></details>");
-      main.innerHTML += '<p class="settings-lead">Konto, lokalizacja, aplikacja i dane</p>' + section("map", "Mapowanie i diagnostyka kana\u0142\xF3w", "Symulowane kana\u0142y urz\u0105dzenia", mappingControls()) + section("app", "Aplikacja", "Motyw i koszty energii", '\n   <fieldset class="theme-choices"><legend>Motyw aplikacji</legend>\n    '.concat([["light", "Jasny"], ["night", "Nocny"]].map(([value, label]) => '<button type="button" data-theme-option="'.concat(value, '" aria-pressed="').concat(theme === value, '">').concat(label, "</button>")).join(""), '\n   </fieldset>\n   <section class="display-settings" aria-labelledby="display-heading">\n    <h3 id="display-heading">Wy\u015Bwietlanie</h3>\n    <p id="display-state" role="status"></p>\n    <div class="row"><button id="toggle-fullscreen" type="button" hidden>W\u0142\u0105cz pe\u0142ny ekran</button>\n     <button id="install-pwa" type="button" hidden>Dodaj ikon\u0119 aplikacji</button></div>\n    <p id="display-help"></p>\n   </section>\n   <h3>Energia i koszty</h3>\n   <p>Aktualna cena <strong id="current-energy-price">').concat(decimal(energy.price, 2), ' z\u0142/kWh</strong></p>\n   <form id="energy-price"><label>Cena za 1 kWh (z\u0142) <input name="price" inputmode="decimal" value="').concat(String(energy.price).replace(".", ","), '" required></label>\n   <button>Zapisz cen\u0119 energii</button></form>\n   <form id="energy-settings">\n   <label>Moc grza\u0142ki (W) <input type="number" name="heat" min="0" max="10000" value="').concat(energy.heat, '" required></label>\n   <label>Moc filtracji (W) <input type="number" name="filter" min="0" max="10000" value="').concat(energy.filter, '" required></label>\n   <label>Moc AirJet (W) <input type="number" name="air" min="0" max="10000" value="').concat(energy.air, '" required></label>\n   <button>Zapisz moce urz\u0105dze\u0144</button></form>')) + section("alerts", "Powiadomienia", "Alerty w aplikacji i przegl\u0105darce", "\n   <p>Powiadomienia systemowe: ".concat(window.isSecureContext && "Notification" in window ? (_j = { granted: "w\u0142\u0105czone", denied: "zablokowane", default: "wymagaj\u0105 zgody" }[Notification.permission]) != null ? _j : "wymagaj\u0105 zgody" : "wymagaj\u0105 obs\u0142ugiwanej przegl\u0105darki i bezpiecznego po\u0142\u0105czenia", "</p>\n   ").concat(Object.entries(alerts).filter(([id]) => id !== "schedule").map(([id, label]) => '<label class="settings-switch-row"><span>'.concat(label, '</span>\n     <input type="checkbox" role="switch" data-setting-alert="').concat(id, '" ').concat(preferences[id] ? "checked" : "", "></label>")).join(""), '\n   <form id="alert-settings">\n   <label>Miesi\u0119czny limit koszt\xF3w (z\u0142) <input name="limit" inputmode="decimal" value="').concat(String(preferences.limit).replace(".", ","), '" required></label>\n   <div class="row"><button>Zapisz limit koszt\xF3w</button>\n   ').concat(window.isSecureContext && "Notification" in window ? '<button id="enable-notifications" type="button">Zezw\xF3l na systemowe</button>' : "", '</div>\n   <p>Alerty demo pojawiaj\u0105 si\u0119 w dzwonku. Przycisk poni\u017Cej sprawdza powiadomienie systemowe.</p></form>\n   <button id="send-test-notification" type="button">Wy\u015Blij pr\xF3bne powiadomienie</button>\n   <p id="test-notification-status" role="status" aria-live="polite"></p>')) + section("memory", "Dane i pami\u0119\u0107", "Ka\u017Cda operacja usuwania wymaga potwierdzenia", '\n  <div class="data-actions">'.concat(Object.entries(storageActions).filter(([id]) => id !== "login").map(([id, [label]]) => '<button data-wipe="' + id + '">' + label + "</button>").join(""), "</div>\n  ").concat(pendingWipe ? '<section class="wipe-confirm" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-description">\n   <h3 id="wipe-title">'.concat(storageActions[pendingWipe][0], '</h3><p id="wipe-description">').concat(storageActions[pendingWipe][1], '</p>\n   <div class="row"><button id="wipe-cancel">Anuluj</button><button id="wipe-confirm">Potwierd\u017A</button></div></section>') : "")) + section("info", "Informacje", "Wersja aplikacji", "<p>Lay-Z-Spa PWA \xB7 demo powiadomie\u0144</p>");
-      updateDisplayControls();
+      main.innerHTML += '<p class="settings-lead">Konto, lokalizacja, aplikacja i dane</p>' + section("map", "Mapowanie i diagnostyka kana\u0142\xF3w", "Symulowane kana\u0142y urz\u0105dzenia", mappingControls()) + section("app", "Aplikacja", "Motyw i koszty energii", '\n   <fieldset class="theme-choices"><legend>Motyw aplikacji</legend>\n    '.concat([["light", "Jasny"], ["night", "Nocny"]].map(([value, label]) => '<button type="button" data-theme-option="'.concat(value, '" aria-pressed="').concat(theme === value, '">').concat(label, "</button>")).join(""), '\n   </fieldset>\n   <section class="display-settings" aria-labelledby="display-heading">\n    <h3 id="display-heading">Instalacja</h3>\n    <p id="display-state" role="status"></p>\n    <div class="row" hidden><button id="install-pwa" type="button" hidden>Dodaj ikon\u0119 aplikacji</button></div>\n    <p id="display-help"></p>\n   </section>\n   <h3>Energia i koszty</h3>\n   <p>Aktualna cena <strong id="current-energy-price">').concat(decimal(energy.price, 2), ' z\u0142/kWh</strong></p>\n   <form id="energy-price"><label>Cena za 1 kWh (z\u0142) <input name="price" inputmode="decimal" value="').concat(String(energy.price).replace(".", ","), '" required></label>\n   <button>Zapisz cen\u0119 energii</button></form>\n   <form id="energy-settings">\n   <label>Moc grza\u0142ki (W) <input type="number" name="heat" min="0" max="10000" value="').concat(energy.heat, '" required></label>\n   <label>Moc filtracji (W) <input type="number" name="filter" min="0" max="10000" value="').concat(energy.filter, '" required></label>\n   <label>Moc AirJet (W) <input type="number" name="air" min="0" max="10000" value="').concat(energy.air, '" required></label>\n   <button>Zapisz moce urz\u0105dze\u0144</button></form>')) + section("alerts", "Powiadomienia", "Alerty w aplikacji i przegl\u0105darce", "\n   <p>Powiadomienia systemowe: ".concat(window.isSecureContext && "Notification" in window ? (_j = { granted: "w\u0142\u0105czone", denied: "zablokowane", default: "wymagaj\u0105 zgody" }[Notification.permission]) != null ? _j : "wymagaj\u0105 zgody" : "wymagaj\u0105 obs\u0142ugiwanej przegl\u0105darki i bezpiecznego po\u0142\u0105czenia", "</p>\n   ").concat(Object.entries(alerts).filter(([id]) => id !== "schedule").map(([id, label]) => '<label class="settings-switch-row"><span>'.concat(label, '</span>\n     <input type="checkbox" role="switch" data-setting-alert="').concat(id, '" ').concat(preferences[id] ? "checked" : "", "></label>")).join(""), '\n   <form id="alert-settings">\n   <label>Miesi\u0119czny limit koszt\xF3w (z\u0142) <input name="limit" inputmode="decimal" value="').concat(String(preferences.limit).replace(".", ","), '" required></label>\n   <div class="row"><button>Zapisz limit koszt\xF3w</button>\n   ').concat(window.isSecureContext && "Notification" in window ? '<button id="enable-notifications" type="button">Zezw\xF3l na systemowe</button>' : "", '</div>\n   <p>Alerty demo pojawiaj\u0105 si\u0119 w dzwonku. Przycisk poni\u017Cej sprawdza powiadomienie systemowe.</p></form>\n   <button id="send-test-notification" type="button">Wy\u015Blij pr\xF3bne powiadomienie</button>\n   <p id="test-notification-status" role="status" aria-live="polite"></p>')) + section("memory", "Dane i pami\u0119\u0107", "Ka\u017Cda operacja usuwania wymaga potwierdzenia", '\n  <div class="data-actions">'.concat(Object.entries(storageActions).filter(([id]) => id !== "login").map(([id, [label]]) => '<button data-wipe="' + id + '">' + label + "</button>").join(""), "</div>\n  ").concat(pendingWipe ? '<section class="wipe-confirm" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-description">\n   <h3 id="wipe-title">'.concat(storageActions[pendingWipe][0], '</h3><p id="wipe-description">').concat(storageActions[pendingWipe][1], '</p>\n   <div class="row"><button id="wipe-cancel">Anuluj</button><button id="wipe-confirm">Potwierd\u017A</button></div></section>') : "")) + section("info", "Informacje", "Wersja aplikacji", "<p>Lay-Z-Spa PWA \xB7 demo powiadomie\u0144</p>");
+      updateInstallControls();
     }
     if (tab === 2) {
       const form = main.querySelector("#window");
@@ -1478,7 +1449,6 @@
     }
     if (!button || busy || button.disabled) return;
     const { id, dataset } = button;
-    if (id === "toggle-fullscreen") toggleFullscreen();
     if (id === "install-pwa" && installPrompt) installFromBrowser();
     if (dataset.themeOption) {
       if (saveLocal("theme", dataset.themeOption)) {
@@ -1776,7 +1746,6 @@
   });
   theme = readLocal("theme", "night") === "light" ? "light" : "night";
   readRoute();
-  updateDisplayControls();
   run(async () => {
     await load(true);
     if (tab === 2) await loadSchedules();
