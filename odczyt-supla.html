@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supla.org; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#071821">
+  <title>Lay-Z-Spa · Odczyt SUPLA</title>
+  <link rel="stylesheet" href="./odczyt-supla.css">
+  <script type="module" src="./odczyt-supla.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="./">Lay-Z-Spa</a>
+      <h1>Odczyt SUPLA</h1>
+      <p>Sprawdź bieżący stan jednego kanału z linku bezpośredniego.</p>
+    </header>
+
+    <section class="card" aria-labelledby="direct-title">
+      <h2 id="direct-title">Odczyt kanału</h2>
+      <form id="read-form" autocomplete="off">
+        <label for="direct-link">Prywatny link bezpośredni SUPLA</label>
+        <input id="direct-link" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="link-help" required>
+        <p id="link-help">Wklej link, który w SUPLA ma włączoną wyłącznie akcję „Odczytaj”. Pole zostanie wyczyszczone po rozpoczęciu próby.</p>
+        <button id="read-button" type="submit">Odczytaj stan kanału</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="test-title">
+      <h2 id="test-title">Test połączenia</h2>
+      <p>Sprawdź odpowiedź serwera SUPLA na fikcyjny adres testowy.</p>
+      <button id="check-connection" type="button">Sprawdź połączenie bez linku</button>
+    </section>
+
+    <p id="status" class="status" role="status" aria-atomic="true"></p>
+    <section id="read-result" class="card" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">Odczytany stan kanału</h2>
+      <pre id="channel-state"></pre>
+    </section>
+    <noscript><p>Włącz JavaScript, aby wykonać odczyt.</p></noscript>
+  </main>
+</body>
+</html>
